@@ -1,0 +1,766 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>캠퍼숲</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe9f1;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;touch-action:none;user-select:none;color:#4a3b4f}
+canvas{display:block}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;padding:4px 11px;border-radius:999px;background:#fff;border:2.5px solid #4a3b4f;font-size:12.5px;font-weight:800;white-space:nowrap;box-shadow:0 3px 0 #4a3b4f}
+.lb.place{background:#ffd8e6}.lb.far{font-size:11px;padding:3px 9px;box-shadow:0 2px 0 #4a3b4f}
+.tag{position:absolute;left:0;top:0;display:flex;flex-direction:column-reverse;align-items:center;gap:4px;transform-origin:50% 100%}
+.tag .nm{font-size:11.5px;font-weight:800;color:#fff;background:rgba(74,59,79,.78);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.me .nm{background:#ff7fa8}
+.tag .bb{display:none;max-width:200px;background:#fff;border:2.5px solid #4a3b4f;border-radius:14px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.35;position:relative;box-shadow:0 3px 0 #4a3b4f;white-space:normal;text-align:center}
+.tag.talk .bb{display:block;animation:pop .25s ease-out}
+@keyframes pop{0%{transform:scale(.4)}80%{transform:scale(1.08)}100%{transform:scale(1)}}
+#top{position:fixed;left:14px;top:14px;display:flex;gap:8px;align-items:center}
+#title{background:#fff;border:2.5px solid #4a3b4f;border-radius:16px;padding:8px 14px;font-weight:900;font-size:14px;box-shadow:0 3px 0 #4a3b4f}
+#title small{display:block;font-weight:700;font-size:11px;color:#9a7f97}
+#tools{position:fixed;right:14px;top:14px;display:flex;gap:8px}
+.tb{border:2.5px solid #4a3b4f;background:#fff;border-radius:14px;font-size:14px;font-weight:800;padding:8px 12px;cursor:pointer;box-shadow:0 3px 0 #4a3b4f;color:#4a3b4f}
+.tb:active{transform:translateY(2px);box-shadow:0 1px 0 #4a3b4f}
+#chatbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,70vw)}
+#chat{width:100%;box-sizing:border-box;border:2.5px solid #4a3b4f;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;outline:none;box-shadow:0 3px 0 #4a3b4f;font-family:inherit}
+#hint{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:#ff7fa8;color:#fff;border:2.5px solid #4a3b4f;border-radius:999px;padding:6px 14px;font-weight:900;font-size:13.5px;box-shadow:0 3px 0 #4a3b4f}
+#toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;transition:.3s;background:#fff;border:2.5px solid #4a3b4f;border-radius:16px;padding:9px 16px;font-weight:800;font-size:14px;box-shadow:0 3px 0 #4a3b4f;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#editor{position:fixed;right:24px;top:50%;transform:translateY(-50%);width:300px;background:#fff;border:3px solid #4a3b4f;border-radius:22px;padding:16px 16px 14px;box-shadow:0 5px 0 #4a3b4f;display:none}
+#editor.on{display:block}
+#editor h2{margin:0 0 10px;font-size:18px;font-weight:900}
+.row{margin:9px 0}.rt{font-size:12px;font-weight:800;color:#9a7f97;margin-bottom:5px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:28px;height:28px;border-radius:50%;border:2.5px solid #4a3b4f;cursor:pointer}
+.sw.on{outline:3px solid #ff7fa8;outline-offset:2px}
+.chip{border:2px solid #4a3b4f;background:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px;cursor:pointer;color:#4a3b4f}
+.chip.on{background:#ff7fa8;color:#fff}
+#editor input{width:100%;box-sizing:border-box;border:2px solid #4a3b4f;border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;font-family:inherit}
+#enter{width:100%;margin-top:12px;border:3px solid #4a3b4f;background:#ff7fa8;color:#fff;font-weight:900;font-size:16px;border-radius:16px;padding:11px;cursor:pointer;box-shadow:0 4px 0 #4a3b4f}
+#joy{position:fixed;left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.5);border:2.5px solid #4a3b4f;display:none}
+#knob{position:absolute;left:33px;top:33px;width:40px;height:40px;border-radius:50%;background:#ff7fa8;border:2.5px solid #4a3b4f}
+#keys{position:fixed;left:14px;bottom:14px;background:rgba(255,255,255,.85);border:2px solid #4a3b4f;border-radius:12px;padding:7px 10px;font-size:11.5px;font-weight:700;line-height:1.55}
+@media (pointer:coarse){#joy{display:block}#keys{display:none}#editor{right:50%;transform:translate(50%,-50%);width:86vw;top:auto;bottom:12px;transform:translateX(50%)}}
+#envp{position:fixed;right:14px;top:66px;width:270px;background:#fff;border:3px solid #4a3b4f;border-radius:18px;padding:12px 14px;box-shadow:0 4px 0 #4a3b4f;display:none}#envp.on{display:block}
+@media (max-width:640px){#tools{flex-wrap:wrap;justify-content:flex-end;max-width:60vw}#btnEnv{font-size:12px}}
+#attr{position:fixed;right:8px;bottom:4px;font-size:10px;color:#9a7f97}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#ffe9f1;font-weight:900;font-size:17px}
+</style><style>
+#gm{position:fixed;inset:0;display:none;place-items:center;background:rgba(74,59,79,.45);z-index:50;font-family:inherit}
+#gm.on{display:grid}
+#gmBox{width:min(560px,94vw);max-height:92vh;overflow:auto;background:#fff;border:3px solid #4a3b4f;border-radius:22px;box-shadow:0 5px 0 #4a3b4f;padding:16px 18px;box-sizing:border-box;position:relative}
+#gmBox h2{margin:0 0 4px;font-size:19px;font-weight:900}
+#gmBox .sub{font-size:12.5px;font-weight:700;color:#9a7f97;margin-bottom:10px}
+#gmX{position:absolute;right:12px;top:10px;border:2.5px solid #4a3b4f;background:#fff;border-radius:12px;font-weight:900;font-size:15px;padding:3px 9px;cursor:pointer;box-shadow:0 2px 0 #4a3b4f;color:#4a3b4f}
+.gb{border:2.5px solid #4a3b4f;background:#fff;border-radius:14px;font-weight:900;font-size:14px;padding:8px 13px;cursor:pointer;box-shadow:0 3px 0 #4a3b4f;color:#4a3b4f;font-family:inherit}
+.gb.pk{background:#ff7fa8;color:#fff}.gb:disabled{opacity:.4;cursor:default}
+.gb:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #4a3b4f}
+.grow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.menu{display:grid;gap:8px}.menu .gb{text-align:left;padding:11px 14px}.menu .gb small{display:block;font-weight:700;font-size:11.5px;color:#9a7f97;margin-top:2px}
+.clk{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:1px}
+table.cr{width:100%;border-collapse:collapse;font-size:13px;font-weight:700}
+table.cr td,table.cr th{border-bottom:2px dashed #eadde6;padding:6px 4px;text-align:left}
+table.cr th{font-size:11.5px;color:#9a7f97}
+.seat{font-variant-numeric:tabular-nums}.ok{color:#2f9e5f}.no{color:#d9485f}
+.stage{position:relative;height:260px;border:3px solid #4a3b4f;border-radius:16px;overflow:hidden;background:linear-gradient(#e9f3ea 0 58%,#d8b98c 58%)}
+.board{position:absolute;left:8%;right:8%;top:8%;height:34%;background:#2f5a46;border:6px solid #a77b52;border-radius:6px;color:#e8f5e9;font-weight:800;font-size:13px;padding:8px;box-sizing:border-box}
+.prof{position:absolute;left:50%;top:20%;font-size:54px;transform:translateX(-50%);transition:transform .12s;line-height:1}.pback{display:flex;flex-direction:column;align-items:center}.pback i{display:block;border:3px solid #4a3b4f}.pback .h{width:40px;height:40px;border-radius:50%;background:#5b4636}.pback .b{width:56px;height:46px;border-radius:18px 18px 6px 6px;background:#7d8fb3;margin-top:-4px}
+.desk{position:absolute;bottom:10px;width:70px;height:26px;background:#a77b52;border:2.5px solid #4a3b4f;border-radius:6px}
+.me2{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);font-size:46px}
+.meter{height:12px;border:2.5px solid #4a3b4f;border-radius:999px;overflow:hidden;background:#fff}.meter i{display:block;height:100%;background:#ff7fa8;width:0}
+.seats{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.seats button{aspect-ratio:1;border:2px solid #4a3b4f;border-radius:8px;background:#fff;font-weight:800;font-size:11px;cursor:pointer;color:#4a3b4f}
+.seats button.tk{background:#e8dfe6;color:#b9a7b6;cursor:default}
+.study{background:#2b2433;color:#fff;border-radius:16px;padding:16px;text-align:center}
+.study .clk{font-size:52px}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chips2 .gb{font-size:12.5px;padding:5px 10px}
+.chips2 .gb.on{background:#ff7fa8;color:#fff}
+.rlist{display:grid;gap:7px;margin:8px 0}
+.rcard{border:2.5px solid #4a3b4f;border-radius:14px;padding:8px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rcard b{font-size:14px}.rcard small{display:block;color:#9a7f97;font-weight:700;font-size:11.5px}
+#gmBox input,#gmBox select{border:2px solid #4a3b4f;border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;font-family:inherit;box-sizing:border-box}
+.chatlog{height:200px;overflow:auto;border:2.5px solid #4a3b4f;border-radius:14px;padding:8px;font-size:13px;font-weight:700;background:#fff8fb}
+.chatlog div{margin:3px 0}.chatlog .sys{color:#9a7f97;font-size:12px}
+</style><style>/* ---------- 캠퍼숲: 타이틀 화면 (마인크래프트 스타일) ---------- */
+#toast{z-index:80}
+body.titling #top,body.titling #tools,body.titling #chatbar,body.titling #keys,body.titling #joy,body.titling #hint,body.titling #envp,body.titling #labels{display:none!important}
+#ttl{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,233,241,.15),rgba(74,59,79,.18) 60%,rgba(74,59,79,.42));transition:opacity .35s}
+#ttl.off{opacity:0;pointer-events:none}
+#ttl .tbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(380px,92vw);padding:16px}
+#ttl .logo{position:relative;font-size:clamp(46px,13vw,68px);font-weight:900;letter-spacing:2px;color:#fff;-webkit-text-stroke:3px #4a3b4f;paint-order:stroke fill;text-shadow:0 5px 0 #4a3b4f,0 8px 18px rgba(74,59,79,.35);line-height:1.05}
+#ttl .logo span{font-size:.62em;margin-left:4px;-webkit-text-stroke:0;text-shadow:none;vertical-align:.25em}
+#ttl .splash{position:relative;margin:-8px 0 0 120px;color:#ffe14d;font-weight:900;font-size:15px;-webkit-text-stroke:1px #4a3b4f;paint-order:stroke fill;text-shadow:0 2px 0 #4a3b4f;transform:rotate(-14deg);animation:spl .55s ease-in-out infinite alternate;white-space:nowrap}
+@keyframes spl{to{transform:rotate(-14deg) scale(1.09)}}
+#ttl .tschool{font-weight:900;font-size:13px;background:#fff;border:2.5px solid #4a3b4f;border-radius:999px;padding:4px 12px;box-shadow:0 3px 0 #4a3b4f;margin:6px 0 4px}
+#ttl .tbtns{display:flex;flex-direction:column;gap:9px;width:100%}
+#ttl .mc{width:100%;border:3px solid #4a3b4f;background:#fff;border-radius:16px;font:inherit;font-size:17px;font-weight:900;color:#4a3b4f;padding:13px 16px;cursor:pointer;box-shadow:0 4px 0 #4a3b4f;text-align:left;display:flex;justify-content:space-between;align-items:center}
+#ttl .mc small{font-size:11.5px;font-weight:800;color:#9a7f97}
+#ttl .mc.hot{background:#ff7fa8;color:#fff}#ttl .mc.hot small{color:#ffe3ee}
+#ttl .mc.camp{background:#9fd47c;margin-top:6px}#ttl .mc.camp small{color:#3f6b2a}
+#ttl .mc:active{transform:translateY(3px);box-shadow:0 1px 0 #4a3b4f}
+#ttl .mc:disabled{opacity:.55;cursor:wait}
+#ttl .tbar{display:flex;gap:8px;width:100%;margin-top:4px}
+#ttl .tl{flex:1;border:2.5px solid #4a3b4f;background:#fff;border-radius:12px;font:inherit;font-size:12.5px;font-weight:900;color:#4a3b4f;padding:8px 4px;cursor:pointer;box-shadow:0 3px 0 #4a3b4f}
+#ttl .boot{font-weight:900;font-size:13px;color:#fff;text-shadow:0 1px 0 #4a3b4f}
+/* ---------- 공용 모달 ---------- */
+#cso{position:fixed;inset:0;display:none;place-items:center;background:rgba(74,59,79,.45);z-index:60}
+#cso.on{display:grid}
+#csoBox{width:min(520px,94vw);max-height:90vh;overflow:auto;background:#fff;border:3px solid #4a3b4f;border-radius:22px;box-shadow:0 5px 0 #4a3b4f;padding:16px 18px;box-sizing:border-box;position:relative}
+#csoBox h2{margin:0 0 6px;font-size:19px;font-weight:900}
+#csoBox .sub{font-size:12.5px;font-weight:700;color:#9a7f97;margin-bottom:10px}
+#csoX{position:absolute;right:10px;top:10px;border:2px solid #4a3b4f;background:#fff;border-radius:10px;width:32px;height:32px;font-weight:900;cursor:pointer}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.tabs button{border:2px solid #4a3b4f;background:#fff;border-radius:999px;font:inherit;font-weight:900;font-size:13px;padding:5px 11px;cursor:pointer;color:#4a3b4f}
+.tabs.sm button{font-size:11.5px;padding:3px 9px}
+.tabs button.on{background:#ff7fa8;color:#fff}
+.rkb{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.rkr{display:flex;align-items:center;gap:10px;border:2px solid #eadde6;border-radius:12px;padding:7px 10px;font-weight:800}
+.rkr.me{border-color:#ff7fa8;background:#fff2f7}
+.rkr.dim{opacity:.55}
+.rkn{width:28px;text-align:center;font-weight:900}
+.rknm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rknm small{margin-left:6px;font-size:11px;color:#9a7f97;font-weight:800}
+.rknote{font-size:11.5px;font-weight:700;color:#9a7f97;margin-top:8px}
+.lbe{font-size:12.5px;font-weight:700;color:#9a7f97;text-align:center;padding:8px}
+.pkq{width:100%;box-sizing:border-box;border:2.5px solid #4a3b4f;border-radius:12px;padding:10px 12px;font:inherit;font-weight:800;font-size:15px}
+.pkl{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:52vh;overflow:auto}
+.pki{display:flex;align-items:center;gap:8px;border:2px solid #eadde6;border-radius:12px;padding:8px 10px;font-weight:800;background:#fff;font:inherit;color:#4a3b4f;text-align:left}
+.pki span{flex:1}.pki small{font-size:11.5px;color:#9a7f97;font-weight:800}
+.pki .gb{font-size:12px;padding:4px 9px}
+.pki.open{border:2.5px solid #4a3b4f;box-shadow:0 3px 0 #4a3b4f;cursor:pointer;font-size:15px}
+.pki.open small{color:#5a9a3a}.pki.cur{background:#fff2f7}
+/* 기록 카드 */
+.card{background:linear-gradient(160deg,#ffe3ee,#fff6d6);border:3px solid #4a3b4f;border-radius:20px;padding:18px;text-align:center;box-shadow:0 4px 0 #4a3b4f;margin-bottom:12px}
+.cdh{font-weight:900;font-size:15px}
+.cdbig{font-size:34px;font-weight:900;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.cdsub{font-weight:900;color:#d9485f}
+.cdtag{font-size:11.5px;font-weight:800;color:#9a7f97;margin-top:10px}
+.cdmsg{text-align:center;font-size:12.5px;font-weight:800;color:#5a9a3a;margin-top:8px}
+.cdta{display:block;width:100%;margin-top:6px;border:2px solid #4a3b4f;border-radius:10px;font:inherit;font-size:12px;padding:6px;box-sizing:border-box;height:64px}
+/* ---------- 도서관 열람실 ---------- */
+.lbwrap{display:grid;grid-template-columns:1fr 168px;gap:10px;align-items:start}
+@media (max-width:560px){.lbwrap{grid-template-columns:1fr}}
+.seats button.live{background:#ffe3c2;border-color:#e8833a;color:#e8833a;opacity:1}
+.lbme{font-size:12px;font-weight:800;color:#9a7f97;margin-top:8px;text-align:center}
+.lbside{border:2px solid #eadde6;border-radius:14px;padding:8px}
+.lbh{font-size:12px;font-weight:900;margin:2px 0 4px}
+.lblist{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.lbr{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:800;padding:2px 4px;border-radius:6px}
+.lbr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbr.me{background:#fff2f7}
+.stph{display:inline-block;font-weight:900;font-size:13px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.12)}
+.stph.focus{background:#ff7fa8}.stph.break{background:#7fb6ff}
+.stlab{font-size:12px;font-weight:800;opacity:.7;margin-top:8px}
+.stses{font-size:13px;font-weight:800;opacity:.8;margin:-2px 0 10px;font-variant-numeric:tabular-nums}
+.study .gb{background:#fff}.study .gb.pk{background:#ff7fa8}
+.sndrow{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 6px}
+.sndrow input[type=range]{width:120px;accent-color:#ff7fa8}
+.ststat{margin-top:12px;font-weight:800;font-size:12.5px;opacity:.8}
+.bars{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:64px;margin-top:8px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;width:26px}
+.bars i{display:block;width:16px;min-height:2px;background:#ff7fa8;border-radius:5px 5px 2px 2px}
+.bars span{font-size:9.5px;opacity:.65;margin-top:3px;font-weight:700}
+.stask{margin-top:10px;border:3px solid #4a3b4f;border-radius:16px;padding:12px;text-align:center;font-weight:900;background:#fff6d6;box-shadow:0 3px 0 #4a3b4f}
+/* ---------- 캠퍼숲: 그룹 · 채팅 · 쪽지 · 친구 ---------- */
+.mc.big{justify-content:center!important;text-align:center!important;font-size:22px!important;padding:18px 16px!important}
+#ttl .tsub{font-weight:900;font-size:14px;color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 #4a3b4f;margin:18px 0 10px;text-align:center}
+#chatbar{display:flex;gap:6px;align-items:center}
+#chat{flex:1;min-width:0}
+#cfch{flex:none;border:2.5px solid #4a3b4f;border-radius:999px;font:inherit;font-weight:900;font-size:13px;padding:9px 12px;box-shadow:0 3px 0 #4a3b4f;cursor:pointer;color:#fff;white-space:nowrap}
+#cfch.s{background:#ff7fa8}#cfch.a{background:#7fb6ff}
+#cflog{position:fixed;left:14px;top:74px;width:min(330px,62vw);max-height:32vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:700;z-index:5;scrollbar-width:none}
+#cflog::-webkit-scrollbar{display:none}
+#cflog .ln{background:rgba(255,255,255,.86);border-radius:10px;padding:3px 9px;width:fit-content;max-width:100%;box-sizing:border-box;word-break:break-all;color:#4a3b4f;line-height:1.45}
+#cflog .ln b{cursor:pointer;margin-right:3px}
+#cflog .sys{color:#8a6f88;background:rgba(255,255,255,.72);font-size:11.5px}
+.chtag{display:inline-block;font-size:10.5px;font-weight:900;border-radius:6px;padding:0 5px;margin-right:4px;color:#fff;vertical-align:1px}
+.chtag.s{background:#ff7fa8}.chtag.a{background:#7fb6ff}.chtag.d{background:#9a7fd1}
+.cfbadge{border:2.5px solid #4a3b4f;border-radius:14px;padding:8px 10px;font:inherit;font-weight:900;font-size:13px;box-shadow:0 3px 0 #4a3b4f;cursor:pointer;color:#fff;white-space:nowrap}
+.cfbadge.res{background:#ff7fa8}.cfbadge.hope{background:#7cc46a}.cfbadge.vis{background:#7fb6ff}
+.gpill{display:inline-block;font-size:11px;font-weight:900;border-radius:999px;padding:1px 7px;color:#fff;margin-left:4px;vertical-align:1px}
+.gpill.res{background:#ff7fa8}.gpill.hope{background:#7cc46a}.gpill.vis{background:#7fb6ff}
+body.titling #cflog{display:none!important}
+.demo{background:#fff6d6;border:2px dashed #e8a33a;border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:800;margin:8px 0;line-height:1.5}
+.cferr{color:#d9485f;font-weight:800;font-size:12.5px;margin-top:6px;min-height:1em}
+.cfin{width:100%;box-sizing:border-box;border:2.5px solid #4a3b4f;border-radius:12px;padding:10px 12px;font:inherit;font-weight:800;font-size:15px;margin-top:6px}
+textarea.cfin{height:74px;resize:none}
+.nlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px;max-height:46vh;overflow:auto;padding:2px}
+.ncard{border:2.5px solid #4a3b4f;border-radius:6px 14px 14px 14px;padding:10px 11px;background:#fffbe0;box-shadow:0 3px 0 #4a3b4f;font-weight:800;font-size:13px;line-height:1.45;word-break:break-all;transform:rotate(-1deg)}
+.ncard:nth-child(even){background:#ffe9f1;transform:rotate(1deg)}
+.ncard small{display:block;color:#9a7f97;font-size:11px;margin-top:6px}
+.ncard.mine{outline:3px solid #7cc46a;outline-offset:2px}
+.frow{display:flex;align-items:center;gap:8px;border:2px solid #eadde6;border-radius:12px;padding:8px 10px;font-weight:800}
+.frow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#cfc3cd;flex:none}.dot.on{background:#2f9e5f}
+.dmlog{height:220px;overflow:auto;border:2.5px solid #4a3b4f;border-radius:14px;padding:8px;font-size:13px;font-weight:700;background:#f7f3ff;margin:8px 0}
+.dmlog div{margin:3px 0}.dmlog .sys{color:#9a7f97;font-size:12px}
+/* 툴바: 버튼이 세로로 늘어나지 않게 한 줄 + 가로 스크롤 */
+#tools{flex-wrap:nowrap;overflow-x:auto;max-width:calc(100vw - 250px);padding:2px 2px 6px;scrollbar-width:none;align-items:center}
+#tools::-webkit-scrollbar{display:none}
+#tools .tb{flex:none;white-space:nowrap}
+/* 가로로 눕힌 휴대폰 (세로 높이가 낮을 때): 전부 작게 */
+@media (max-height:520px){
+ #top{left:10px;top:8px;gap:6px}#title{padding:5px 10px;font-size:12.5px;border-radius:12px}#title small{font-size:10px}
+ .cfbadge{padding:5px 8px;font-size:12px;border-radius:12px}
+ #tools{top:8px;right:10px;gap:6px;max-width:calc(100vw - 230px)}
+ #tools .tb{padding:5px 9px;font-size:13px;border-radius:12px}
+ #cflog{top:56px;max-height:34vh;width:min(300px,40vw);font-size:12px}
+ #toast{top:54px;font-size:13px;padding:7px 13px}
+ #joy{width:92px;height:92px;left:16px;bottom:14px}#knob{left:24px;top:24px}
+ #chatbar{bottom:10px}#chat{padding:8px 14px}#cfch{padding:7px 10px}
+ #keys{display:none}
+}
+#cfJump{position:fixed;right:18px;bottom:76px;width:74px;height:74px;border-radius:50%;border:3px solid #4a3b4f;background:#ff7fa8;color:#fff;font:inherit;font-weight:900;font-size:15px;box-shadow:0 4px 0 #4a3b4f;display:none;z-index:6;touch-action:none;-webkit-tap-highlight-color:transparent}
+#cfJump:active,#cfJump.on{transform:translateY(3px);box-shadow:0 1px 0 #4a3b4f}
+@media (pointer:coarse){#cfJump{display:block}}
+@media (max-height:520px){#cfJump{width:62px;height:62px;bottom:58px;right:14px;font-size:13.5px}}
+body.titling #cfJump{display:none!important}
+#knob.run{background:#ffb13b;box-shadow:0 0 0 5px rgba(255,177,59,.35)}
+@media (max-width:640px){#cflog{top:128px;max-height:24vh}#tools{left:10px;right:10px;top:70px;max-width:none;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}#tools::-webkit-scrollbar{display:none}#tools .tb{flex:none}#top{left:10px;top:10px}}
+@media (max-width:640px){#keys{display:none}}
+@media (pointer:coarse){#chatbar{left:auto;right:12px;transform:none;width:calc(100vw - 162px)}}
+</style></head><body>
+
+<div id="labels"></div>
+<div id="top"><div id="title">🌳 캠퍼숲</div></div>
+<div id="tools"><button class="tb" id="btnEnv">☀️</button><button class="tb" id="btnEdit">👕 꾸미기</button><button class="tb" id="btnWave">👋</button><button class="tb" id="btnSit">🪑</button><button class="tb" id="btnSound">🔊</button></div>
+<div id="envp"><div class="rt">시간</div><div class="opts" id="envT"></div><div class="rt" style="margin-top:10px">계절</div><div class="opts" id="envS"></div><div class="rt" style="margin-top:10px;font-weight:700">기본은 지금 시각·계절이에요</div></div>
+<div id="hint" style="display:none"></div>
+<div id="toast"></div>
+<div id="chatbar"><input id="chat" placeholder="Enter 눌러서 말하기…" maxlength="60"></div>
+<div id="keys">WASD 걷기 · Shift 달리기 · Space 점프<br>E 앉기/들어가기 · Q 인사 · 드래그 회전 · V 시점</div>
+<div id="editor" class="on"><h2 id="intro">내 아바타 만들기</h2><div id="edbody"></div><button id="enter">캠퍼스 들어가기 🌸</button></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="attr">지도 © OpenStreetMap contributors · 지형 SRTM</div>
+<div id="load">캠퍼스 짓는 중… 🌸</div>
+<div id="gm"><div id="gmBox"><button id="gmX">✕</button><div id="gmIn"></div></div></div>
+<div id="ttl"><div class="tbox"><div class="logo">캠퍼숲<span>🌳</span></div><div class="splash" id="ttlSp"></div><div class="tsub">꿈의 캠퍼스를 걷고, 그곳의 선배를 만나요</div>
+<div class="tbtns"><button class="mc hot big" data-g="campus" disabled>🌳 들어가기</button></div>
+<div class="boot" id="ttlBoot">캠퍼스 짓는 중… 🌸</div></div></div>
+<div id="cso"><div id="csoBox"><button id="csoX">✕</button><div id="csoIn"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>(() => { const show = t => { let d = document.getElementById('errbox'); if (!d) { d = document.createElement('div'); d.id = 'errbox'; d.style.cssText = 'position:fixed;left:8px;top:60px;max-width:70vw;z-index:99;background:#fff3f3;border:2px solid #d9485f;border-radius:10px;padding:6px 9px;font:12px monospace;white-space:pre-wrap;color:#8a1c2c;pointer-events:none'; document.body.appendChild(d) } d.textContent = (d.textContent + '\n' + t).slice(-1500) }; addEventListener('error', e => show('⚠ ' + e.message + ' @' + (e.lineno || '?'))); const ce = console.error; console.error = (...a) => { show('⚠ ' + a.map(String).join(' ').slice(0, 400)); ce.apply(console, a) } })();</script>
+<script>// ===================== 캠퍼숲 shell: 학교 선택 · 타이틀 화면 · 기록/랭킹 (CS) =====================
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+  const OPEN = { ssu: { n: '숭실대학교', s: '숭실' }, khu: { n: '경희대학교', s: '경희' }, hyu: { n: '한양대학교', s: '한양' }, kmu: { n: '국민대학교', s: '국민' }, snu: { n: '서울대학교', s: '서울' }, yonsei: { n: '연세대학교', s: '연세' }, korea: { n: '고려대학교', s: '고려' }, sogang: { n: '서강대학교', s: '서강' }, skku: { n: '성균관대학교', s: '성균관' }, cau: { n: '중앙대학교', s: '중앙' }, hufs: { n: '한국외국어대학교', s: '한국외' }, ewha: { n: '이화여자대학교', s: '이화' }, uos: { n: '서울시립대학교', s: '시립' }, konkuk: { n: '건국대학교', s: '건국' }, dongguk: { n: '동국대학교', s: '동국' } };
+  const SOON = ['홍익대학교', '세종대학교', '광운대학교', '명지대학교', '숙명여자대학교', '성신여자대학교', '동덕여자대학교', '덕성여자대학교', '서울여자대학교', '상명대학교', '가톨릭대학교', '서울과학기술대학교', '한성대학교', '삼육대학교', '인하대학교', '아주대학교', '단국대학교'];
+  const firstVisit = !ls.get('csup-school', null);
+  let SCHOOL = ls.get('csup-school', 'ssu'); if (!OPEN[SCHOOL]) SCHOOL = 'ssu';
+
+  // ---------- dates (기기 현지 시각 기준) ----------
+  const pad = n => String(n).padStart(2, '0');
+  const dk = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => dk(new Date()), yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dk(d) };
+  const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dk(d) };   // 월요일 시작
+  const monthKey = () => today().slice(0, 7);
+  const hm = s => { s = Math.floor((s || 0) / 60); return s >= 60 ? `${Math.floor(s / 60)}시간 ${s % 60}분` : `${s}분` };
+
+  // ---------- capabilities ----------
+  const cap = n => { try { return window.claude && claude.use ? claude.use(n) : Promise.resolve(null) } catch (e) { return Promise.resolve(null) } };
+  let col = null, myId = null, doc = null, all = [], subs = new Set(), unsub = null, writing = false, dirty = false, online = false;
+  const blank = () => ({ name: '', school: SCHOOL, day: today(), todaySec: 0, week: weekKey(), weekSec: 0, month: monthKey(), monthSec: 0, totalSec: 0, lastStudy: '', streak: 0, liveAt: 0, seat: 0, sg: null, dc: null });
+  // 로컬 기록 (오프라인이어도 내 기록은 남아요)
+  let local = Object.assign(blank(), ls.get('csup-me', {}));
+  const roll = d => { const t = today(); if (d.day != t) { d.day = t; d.todaySec = 0 } if (d.week != weekKey()) { d.week = weekKey(); d.weekSec = 0 } if (d.month != monthKey()) { d.month = monthKey(); d.monthSec = 0 } if (d.lastStudy && d.lastStudy != t && d.lastStudy != yesterday()) d.streak = 0; return d };
+  const myName = () => { try { return (look && look.name) || '익명' } catch (e) { return '익명' } };
+  const ready = (async () => {
+    const [db, user] = await Promise.all([cap('db'), cap('user')]); if (!db || !user) return false;
+    myId = await user.id(); if (!myId) return false; col = db.collection('scores');
+    try { const s = await col.doc(myId).get(); if (s.exists) { const r = s.data(); // 서버 기록과 로컬 기록 중 큰 쪽을 써요
+      for (const k of ['todaySec', 'weekSec', 'monthSec']) { const per = { todaySec: 'day', weekSec: 'week', monthSec: 'month' }[k]; if (r[per] == local[per]) local[k] = Math.max(local[k] || 0, r[k] || 0); else if (r[per] > local[per]) { local[per] = r[per]; local[k] = r[k] || 0 } }
+      local.totalSec = Math.max(local.totalSec || 0, r.totalSec || 0); local.streak = Math.max(local.streak || 0, r.streak || 0); if ((r.lastStudy || '') > (local.lastStudy || '')) local.lastStudy = r.lastStudy;
+      for (const g of ['sg', 'dc']) if (r[g] && !local[g]) local[g] = r[g]; else if (r[g] && local[g]) local[g] = better(g, r[g], local[g]);
+    } } catch (e) { }
+    online = true; save(); return true;
+  })();
+  function better(g, a, b) { // merge two game records
+    const o = Object.assign({}, b); const sc = (r, p) => g == 'sg' ? (r[p + 'Cr'] || 0) * 1e6 - (r[p + 'Ms'] || 1e6) : (r[p] || 0);
+    if (g == 'sg') { if (sc(a, '') > sc(b, '')) { o.Cr = a.Cr; o.Ms = a.Ms } if (a.day == b.day && sc(a, 'day') > sc(b, 'day')) { o.dayCr = a.dayCr; o.dayMs = a.dayMs } else if (a.day > b.day) { o.day = a.day; o.dayCr = a.dayCr; o.dayMs = a.dayMs } }
+    else { o.best = Math.max(a.best || 0, b.best || 0); if (a.day == b.day) o.dayBest = Math.max(a.dayBest || 0, b.dayBest || 0); else if (a.day > b.day) { o.day = a.day; o.dayBest = a.dayBest } }
+    return o;
+  }
+  async function save() {
+    roll(local); local.name = myName().slice(0, 12); local.school = SCHOOL; ls.set('csup-me', local);
+    if (!col || !myId) return; if (writing) { dirty = true; return } writing = true;
+    try { await col.doc(myId).set(Object.assign({}, local, { at: Date.now() })) } catch (e) { } writing = false;
+    if (dirty) { dirty = false; save() }
+  }
+  function watch(cb) {
+    subs.add(cb); cb(merged());
+    if (!unsub) ready.then(ok => { if (!ok || unsub || !subs.size) return; unsub = col.onSnapshot(snap => { all = snap.docs.filter(d => d.exists).map(d => Object.assign({ id: d.id }, d.data())); subs.forEach(f => { try { f(merged()) } catch (e) { } }) }, () => { }) });
+    return () => { subs.delete(cb); if (!subs.size && unsub) { unsub(); unsub = null } };
+  }
+  const merged = () => { const me = Object.assign({ id: myId || 'me', isMe: true }, roll(local)); return all.filter(r => r.id != myId).concat([me]) };
+  const periodSec = (r, p) => p == 'day' ? (r.day == today() ? r.todaySec || 0 : 0) : p == 'week' ? (r.week == weekKey() ? r.weekSec || 0 : 0) : p == 'month' ? (r.month == monthKey() ? r.monthSec || 0 : 0) : r.totalSec || 0;
+  const rank = (rows, p, school) => rows.filter(r => !school || r.school == school).map(r => Object.assign({}, r, { v: periodSec(r, p) })).filter(r => r.v >= 60).sort((a, b) => b.v - a.v);
+  const live = rows => rows.filter(r => r.liveAt && Date.now() - r.liveAt < 150000).sort((a, b) => periodSec(b, 'day') - periodSec(a, 'day'));
+  const gameScore = (g, r, p) => { if (g == 'sg') { const x = r.sg; if (!x) return null; if (p == 'day') return x.day == today() && x.dayCr != null ? { v: x.dayCr * 1e6 - x.dayMs, cr: x.dayCr, ms: x.dayMs } : null; return x.Cr != null ? { v: x.Cr * 1e6 - x.Ms, cr: x.Cr, ms: x.Ms } : null } const x = r.dc; if (!x) return null; const v = p == 'day' ? (x.day == today() ? x.dayBest : null) : x.best; return v ? { v, score: v } : null };
+  const gameRank = (rows, g, p, school) => rows.filter(r => !school || r.school == school).map(r => { const s = gameScore(g, r, p); return s ? Object.assign({}, r, s) : null }).filter(Boolean).sort((a, b) => b.v - a.v);
+  let liveBeat = 0;
+
+  window.CS = {
+    school: () => SCHOOL, short: () => OPEN[SCHOOL].s, schoolName: () => OPEN[SCHOOL].n, watch, live, rank, periodSec,
+    myStats: () => { roll(local); return { today: local.todaySec, week: local.weekSec, month: local.monthSec, total: local.totalSec, streak: local.streak } },
+    history: n => { const h = ls.get('csup-hist', {}), out = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = dk(d); out.push([k, h[k] || 0]) } return out },
+    addStudy(sec, o = {}) {
+      roll(local); sec = Math.max(0, Math.min(sec, 120));   // 한 번에 2분 넘게는 안 쌓여요 (30초마다 저장)
+      if (sec > 0) { local.todaySec += sec; local.weekSec += sec; local.monthSec += sec; local.totalSec += sec; const t = today(); if (local.lastStudy != t && local.todaySec >= 60) { local.streak = local.lastStudy == yesterday() ? (local.streak || 0) + 1 : 1; local.lastStudy = t } const h = ls.get('csup-hist', {}); h[t] = (h[t] || 0) + sec; ls.set('csup-hist', h) }
+      local.liveAt = o.live ? Date.now() : 0; local.seat = o.live ? o.seat || 0 : (o.seat || local.seat || 0);
+      save();
+    },
+    sitDown(seat) { local.seat = seat; local.liveAt = 0; save() },
+    standUp() { local.seat = 0; local.liveAt = 0; save() },
+    gameDone(g, val) {
+      roll(local); const t = today();
+      if (g == 'sugang') { const x = local.sg = Object.assign({}, local.sg || {}); const s = val.cr * 1e6 - val.ms; if (x.Cr == null || s > x.Cr * 1e6 - x.Ms) { x.Cr = val.cr; x.Ms = val.ms } if (x.day != t || x.dayCr == null || s > x.dayCr * 1e6 - x.dayMs) { if (x.day != t || x.dayCr == null || s > x.dayCr * 1e6 - x.dayMs) { x.day = t; x.dayCr = val.cr; x.dayMs = val.ms } } }
+      else { const x = local.dc = Object.assign({}, local.dc || {}); x.best = Math.max(x.best || 0, val.score); if (x.day != t) { x.day = t; x.dayBest = 0 } x.dayBest = Math.max(x.dayBest || 0, val.score) }
+      save(); showCard(g, val);
+    },
+    ranking: tab => openRank(tab), fillList,
+  };
+  window.CSUI = { modal, mClose, esc, ls, OPEN, ready, id: () => myId, name: () => myName(), openPicker };
+  function fillList(el, rows, empty) { el.innerHTML = ''; if (!rows.length) { const d = document.createElement('div'); d.className = 'lbe'; d.textContent = empty; el.appendChild(d); return } for (const [a, b, id] of rows) { const d = document.createElement('div'); d.className = 'lbr' + (id == myId || id == 'me' ? ' me' : ''); const x = document.createElement('span'), y = document.createElement('b'); x.textContent = a || '익명'; y.textContent = b; d.append(x, y); el.appendChild(d) } }
+
+  // ---------- 공용 모달 ----------
+  const M = $('#cso'), MB = $('#csoBox'), MI = $('#csoIn'); let mClean = null;
+  function modal(html, fn) { mClose(); MI.innerHTML = html; M.classList.add('on'); mClean = fn ? fn(MI) || null : null }
+  function mClose() { if (mClean) { try { mClean() } catch (e) { } mClean = null } M.classList.remove('on'); MI.innerHTML = '' }
+  $('#csoX').onclick = mClose;
+
+  // ---------- 기록 카드 (게임 끝나면) ----------
+  function showCard(g, val) {
+    const title = g == 'sugang' ? '⚡ 수강신청 결과' : '💃 교수님 몰래 춤추기 결과';
+    const big = g == 'sugang' ? `${val.cr}학점 · ${val.ms}ms` : `${val.score}점`;
+    modal(`<div class="card"><div class="cdh">${title}</div><div class="cdbig">${esc(big)}</div><div class="cdsub" id="cdR">${esc(OPEN[SCHOOL].s)} 순위 계산 중…</div><div class="cdtag">🌳 캠퍼숲 · ${esc(OPEN[SCHOOL].n)}</div></div>
+      <div class="grow" style="justify-content:center"><button class="gb pk" id="cdAg">🔁 다시 하기</button><button class="gb" id="cdSh">📤 자랑하기</button><button class="gb" id="cdRk">🏆 랭킹</button></div><div id="cdMsg" class="cdmsg"></div>`, root => {
+      let txt = '';
+      const upd = rows => { const rk = gameRank(rows, g == 'sugang' ? 'sg' : 'dc', 'day', SCHOOL), i = rk.findIndex(r => r.isMe), n = rk.length;
+        const line = i < 0 ? '오늘의 첫 기록이에요!' : `오늘 ${OPEN[SCHOOL].s} ${i + 1}위 / ${n}명` + (n >= 5 ? ` · 상위 ${Math.max(1, Math.round((i + 1) / n * 100))}%` : '');
+        root.querySelector('#cdR').textContent = line; txt = `🌳 캠퍼숲 ${g == 'sugang' ? '수강신청' : '교수님 몰래 춤추기'} ${big}! ${line} — 너도 도전해봐 🌸` };
+      const off = watch(upd);
+      root.querySelector('#cdAg').onclick = () => { mClose(); g == 'sugang' ? CG.sugang() : CG.dance() };
+      root.querySelector('#cdRk').onclick = () => openRank(g == 'sugang' ? 'sg' : 'dc');
+      root.querySelector('#cdSh').onclick = async () => { const msg = root.querySelector('#cdMsg'); try { if (navigator.share) { await navigator.share({ text: txt }); return } } catch (e) { if (e && e.name == 'AbortError') return } try { await navigator.clipboard.writeText(txt); msg.textContent = '📋 복사했어요! 단톡방에 붙여넣기 해보세요' } catch (e) { msg.innerHTML = ''; const ta = document.createElement('textarea'); ta.value = txt; ta.readOnly = true; ta.className = 'cdta'; msg.append('아래 글을 길게 눌러 복사하세요', ta); ta.select() } };
+      return off;
+    });
+  }
+
+  // ---------- 랭킹 (열품타 스타일) ----------
+  function openRank(tab = 'study') {
+    let per = 'day', scope = 'mine', mode = 'total';
+    modal(`<h2>🏆 캠퍼숲 랭킹</h2><div class="tabs" id="rkT"></div><div class="tabs sm" id="rkP"></div><div id="rkBody" class="rkb"><div class="lbe">불러오는 중…</div></div><div class="rknote" id="rkN"></div>`, root => {
+      const T = root.querySelector('#rkT'), P = root.querySelector('#rkP'), B = root.querySelector('#rkBody'), N = root.querySelector('#rkN'); let rows = merged();
+      const tabs = (el, list, cur, on) => { el.innerHTML = list.map(([k, t]) => `<button class="${k == cur ? 'on' : ''}" data-k="${k}">${t}</button>`).join(''); el.querySelectorAll('button').forEach(b => b.onclick = () => on(b.dataset.k)) };
+      const draw = () => {
+        tabs(T, [['study', '📚 순공시간'], ['school', '🏫 학교 대항'], ['sg', '⚡ 수강신청'], ['dc', '💃 춤추기']], tab, k => { tab = k; draw() });
+        if (tab == 'study') tabs(P, [['day', '오늘'], ['week', '이번 주'], ['month', '이번 달'], ['|', ''], ['mine', OPEN[SCHOOL].s], ['all', '전체']].filter(x => x[0] != '|'), null, k => { if (k == 'mine' || k == 'all') scope = k; else per = k; draw() });
+        else if (tab == 'school') tabs(P, [['day', '오늘'], ['week', '이번 주'], ['month', '이번 달'], ['total', '총합'], ['avg', '1인당']], null, k => { if (k == 'total' || k == 'avg') mode = k; else per = k; draw() });
+        else tabs(P, [['day', '오늘'], ['all', '역대'], ['mine', OPEN[SCHOOL].s], ['every', '전체']], null, k => { if (k == 'mine' || k == 'every') scope = k == 'mine' ? 'mine' : 'all'; else per = k == 'day' ? 'day' : 'all'; draw() });
+        P.querySelectorAll('button').forEach(b => { const k = b.dataset.k; b.classList.toggle('on', k == per || (k == 'all' && tab != 'study' && per == 'all') || (k == 'mine' && scope == 'mine') || ((k == 'all' && tab == 'study' || k == 'every') && scope == 'all') || (k == mode && tab == 'school')) });
+        B.innerHTML = ''; N.textContent = '';
+        const list = (items, fmt) => { if (!items.length) { B.innerHTML = '<div class="lbe">아직 기록이 없어요. 첫 기록의 주인공이 되어보세요!</div>'; return } items.slice(0, 50).forEach((r, i) => { const d = document.createElement('div'); d.className = 'rkr' + (r.isMe ? ' me' : ''); const a = document.createElement('span'), nm = document.createElement('span'), s = document.createElement('small'), v = document.createElement('b'); a.className = 'rkn'; a.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1; nm.className = 'rknm'; nm.textContent = (r.name || '익명') + (r.isMe ? ' (나)' : ''); s.textContent = (OPEN[r.school] || {}).s || ''; v.textContent = fmt(r); if (r.liveAt && Date.now() - r.liveAt < 150000) nm.textContent += ' 🔥'; nm.appendChild(s); d.append(a, nm, v); B.appendChild(d) }); const mi = items.findIndex(r => r.isMe); if (mi >= 50) N.textContent = `내 순위: ${mi + 1}위` };
+        if (tab == 'study') { list(rank(rows, per, scope == 'mine' ? SCHOOL : null), r => hm(r.v)); if (!N.textContent) N.textContent = '도서관 좌석에 앉아 집중 타이머를 켠 시간만 쌓여요 · 🔥 = 지금 공부 중' }
+        else if (tab == 'school') {
+          const g = {}; for (const r of rows) { const v = periodSec(r, per); if (v < 60 || !OPEN[r.school]) continue; const x = g[r.school] || (g[r.school] = { school: r.school, sum: 0, n: 0 }); x.sum += v; x.n++ }
+          const xs = Object.values(g).map(x => Object.assign(x, { avg: x.sum / x.n })); const MIN = 10;
+          const ok = mode == 'avg' ? xs.filter(x => x.n >= MIN).sort((a, b) => b.avg - a.avg) : xs.sort((a, b) => b.sum - a.sum), wait = mode == 'avg' ? xs.filter(x => x.n < MIN) : [];
+          if (!xs.length) B.innerHTML = '<div class="lbe">아직 기록이 없어요</div>';
+          ok.forEach((x, i) => { const d = document.createElement('div'); d.className = 'rkr' + (x.school == SCHOOL ? ' me' : ''); d.innerHTML = `<span class="rkn">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><span class="rknm">${esc(OPEN[x.school].n)}<small>${x.n}명 참여</small></span><b>${hm(mode == 'avg' ? x.avg : x.sum)}</b>`; B.appendChild(d) });
+          wait.forEach(x => { const d = document.createElement('div'); d.className = 'rkr dim'; d.innerHTML = `<span class="rkn">–</span><span class="rknm">${esc(OPEN[x.school].n)}<small>${x.n}명 · ${MIN}명부터 순위 반영</small></span><b>${hm(x.avg)}</b>`; B.appendChild(d) });
+          N.textContent = mode == 'avg' ? `1인당 = 총 순공 ÷ 공부한 사람 수 · 그날 ${MIN}명 이상 공부한 학교만 순위에 올라요` : '학교 학생들의 순공시간을 모두 더한 순위예요';
+        }
+        else { const gg = tab; list(gameRank(rows, gg, per == 'day' ? 'day' : 'all', scope == 'mine' ? SCHOOL : null), r => gg == 'sg' ? `${r.cr}학점 · ${r.ms}ms` : `${r.score}점`); if (!N.textContent) N.textContent = gg == 'sg' ? '많이 담을수록, 같으면 반응이 빠를수록 위로 가요' : '교수님한테 걸리기 전까지 모은 점수예요' }
+      };
+      draw(); return watch(r => { rows = r; draw() });
+    });
+  }
+
+  // ---------- 학교 찾기 ----------
+  function openPicker(first, entering) {
+    modal(`<h2>${entering ? '🏫 어느 캠퍼스로 갈까요?' : first ? '🌳 우리 학교 찾기' : '🔍 학교 바꾸기'}</h2><div class="sub">학교를 고르면 그 캠퍼스와 랭킹으로 바뀌어요. 아직 없는 학교는 신청해 주세요 — 신청이 많은 학교부터 만들어요!</div>
+      <input id="pkQ" class="pkq" placeholder="학교 이름 검색 (예: 숭실, 경희)" autocomplete="off"><div id="pkL" class="pkl"></div>`, root => {
+      const Q = root.querySelector('#pkQ'), L = root.querySelector('#pkL'); let req = {}, mine = ls.get('csup-req', null), reqCol = null, reqUnsub = null;
+      const draw = () => {
+        const q = Q.value.trim().replace(/\s/g, ''), m = n => !q || n.replace(/\s/g, '').includes(q) || n.replace(/대학교|여자/g, '').includes(q);
+        L.innerHTML = '';
+        for (const [k, o] of Object.entries(OPEN)) if (m(o.n)) { const b = document.createElement('button'); b.className = 'pki open' + (k == SCHOOL ? ' cur' : ''); b.innerHTML = `<span>🏫 ${esc(o.n)}</span><small>${k == SCHOOL ? '지금 보는 중' : '캠퍼스 열림 ✨'}</small>`; b.onclick = () => pick(k); L.appendChild(b) }
+        const soon = SOON.filter(m); const extra = q && !Object.values(OPEN).some(o => m(o.n)) && !soon.length ? [Q.value.trim().slice(0, 20)] : [];
+        for (const n of soon.concat(extra)) { const b = document.createElement('div'); b.className = 'pki'; const c = req[n] || 0; b.innerHTML = `<span></span><small></small><button class="gb"></button>`; b.querySelector('span').textContent = n; b.querySelector('small').textContent = `준비 중 · 신청 ${c}명`; const bt = b.querySelector('button'); bt.textContent = mine == n ? '신청함 ✓' : '우리 학교 신청'; bt.disabled = mine == n; bt.onclick = () => request(n); L.appendChild(b) }
+      };
+      const request = async n => { mine = n; ls.set('csup-req', n); draw(); toast(`🙌 ${n} 신청했어요! 신청이 많으면 먼저 만들게요`); const ok = await ready; if (ok) { try { await window.__csdb.collection('requests').doc(myId).set({ school: n, at: Date.now() }) } catch (e) { } } };
+      Q.oninput = draw; Q.onkeydown = e => { if (e.key == 'Enter') { const f = L.querySelector('.pki.open:not(.cur)') || L.querySelector('.pki.open'); if (f) f.click() } }; draw(); setTimeout(() => Q.focus(), 60);
+      ready.then(ok => { if (!ok || !window.__csdb) return; reqCol = window.__csdb.collection('requests'); reqUnsub = reqCol.onSnapshot(s => { req = {}; s.docs.forEach(d => { if (!d.exists) return; const x = d.data(); if (x && x.school) req[x.school] = (req[x.school] || 0) + 1 }); draw() }, () => { }) });
+      return () => { reqUnsub && reqUnsub() };
+    });
+  }
+  cap('db').then(d => { window.__csdb = d });
+  function pick(k) { const was = SCHOOL; ls.set('csup-school', k); if (k == was) { mClose(); if (window.__TITLE) enterCampus(); return } ls.set('cf-auto', 1); MI.innerHTML = `<div class="lbe" style="padding:30px">🏫 ${esc(OPEN[k].n)} 캠퍼스로 가는 중…</div>`; setTimeout(() => location.reload(), 250) }
+
+  // ---------- 타이틀 화면 ----------
+  const SPLASH = ['오늘도 수강신청 실패?', '교수님 뒤에 계세요!', '학점은 F, 우정은 A+', '공강엔 캠퍼숲!', '순공 3시간 가보자고', '과잠 입고 등교 완료', '도서관 자리 있어요?', '이거 시험에 나옵니다', '채플 출석 체크!', '1교시는 무리야…', '벚꽃 엔딩 말고 벚꽃 스타트', '조별과제 무임승차 금지'];
+  window.__TITLE = true; document.body.classList.add('titling');
+  $('#ttlSp').textContent = SPLASH[Math.floor(Math.random() * SPLASH.length)];
+  const hideTitle = () => { window.__TITLE = false; document.body.classList.remove('titling'); $('#ttl').classList.add('off') };
+  const showTitle = () => { if (window.closeGame) closeGame(); try { editing = true } catch (e) { } $('#editor').classList.remove('on'); window.__TITLE = true; document.body.classList.add('titling'); $('#ttl').classList.remove('off'); $('#ttlSp').textContent = SPLASH[Math.floor(Math.random() * SPLASH.length)] };
+  window.CSshowTitle = showTitle;
+  document.querySelectorAll('#ttl [data-g]').forEach(b => b.onclick = () => {
+    const g = b.dataset.g; try { if (!AC && typeof startAudio == 'function') startAudio() } catch (e) { }
+    if (g == 'campus') { startFlow(); return }
+    if (window.CG && CG[g]) CG[g]();
+  });
+  // 들어가기 → (처음이면 가입) → 학교 검색 → 캠퍼스 입장
+  function enterCampus() { if (window.CFrefresh) CFrefresh(); hideTitle(); const has = ls.get('ssu-avatar', null); if (has) $('#enter').click(); else openEditor() }
+  function startFlow() { const go = () => openPicker(false, true); if (!ls.get('cf-prof', null) && window.CFonboard) CFonboard(go); else go() }
+  window.CSenter = enterCampus;
+  window.CSafterBoot = () => {
+    // 캠퍼스 안 툴바: 🏠 처음 화면 · 🏆 랭킹
+    const tools = $('#tools'); const h = document.createElement('button'); h.className = 'tb'; h.textContent = '🏠'; h.title = '처음 화면'; h.onclick = showTitle; tools.prepend(h);
+    const r = document.createElement('button'); r.className = 'tb'; r.textContent = '🏆'; r.title = '랭킹'; r.onclick = () => openRank('study'); h.after(r);
+    $('#title').innerHTML = `🌳 캠퍼숲<small>${esc(OPEN[SCHOOL].n)}</small>`; document.title = '캠퍼숲 · ' + OPEN[SCHOOL].n;
+    $('#editor').classList.remove('on');
+    if (window.CFhud) { try { CFhud() } catch (e) { console.error(e) } }
+    if (ls.get('cf-auto', 0)) { ls.set('cf-auto', 0); enterCampus() }
+  };
+})();
+</script>
+<script>// ===================== 캠퍼숲: 그룹(재학생/희망생/타대학생) · 학교/전체 채팅 · 정문 쪽지 · 친구/개인채팅 =====================
+(() => {
+  const U = window.CSUI, $ = s => document.querySelector(s), esc = U.esc, ls = U.ls, OPEN = U.OPEN;
+  const cap = n => { try { return window.claude && claude.use ? claude.use(n) : Promise.resolve(null) } catch (e) { return Promise.resolve(null) } };
+  // 학교 메일 도메인 (학교별로 실제 도메인 확인 필요)
+  const DOM = { ssu: ['soongsil.ac.kr', 'ssu.ac.kr'], khu: ['khu.ac.kr'], hyu: ['hanyang.ac.kr'], kmu: ['kookmin.ac.kr'], snu: ['snu.ac.kr'], yonsei: ['yonsei.ac.kr'], korea: ['korea.ac.kr'], sogang: ['sogang.ac.kr'], skku: ['skku.edu'], cau: ['cau.ac.kr'], hufs: ['hufs.ac.kr'], ewha: ['ewha.ac.kr', 'ewhain.net'], uos: ['uos.ac.kr'], konkuk: ['konkuk.ac.kr'], dongguk: ['dongguk.edu', 'dgu.ac.kr'] };
+  const univOf = mail => { const d = String(mail).toLowerCase().trim().split('@')[1] || ''; for (const k in DOM) if (DOM[k].some(x => d == x || d.endsWith('.' + x))) return k; return null };
+  const YEAR = new Date().getFullYear();
+  const prof = () => ls.get('cf-prof', null);
+  // 보수적으로: 올해 - 출생연도 < 20 이면 미성년자로 취급 (생일 전일 수 있어서)
+  const minor = p => !!(p && p.kind == 'hope' && p.birth && YEAR - p.birth < 20);
+  const SCHOOL = () => { try { return CS.school() } catch (e) { return 'ssu' } };
+  const grp = (p, sc) => !p ? 'hope' : p.kind == 'student' ? (p.univ == sc ? 'res' : 'vis') : 'hope';
+  const GL = { res: { t: '재학생', e: '🎓' }, hope: { t: '희망생', e: '🌱' }, vis: { t: '타대학생', e: '🚶' } };
+  const myGrp = () => grp(prof(), SCHOOL());
+  const say = m => { try { toast(m) } catch (e) { } };
+
+  // ---------- 필터: 욕설 가리기 · 연락처 교환 막기 ----------
+  const BAD = /(씨\s*발|시\s*발|ㅅ\s*ㅂ|병\s*신|ㅄ|개\s*새\s*끼|좆|존\s*나|지\s*랄|느\s*금\s*마)/gi;
+  const CONTACT = /(01[016789][-\s.]?\d{3,4}[-\s.]?\d{4})|(\d{2,3}[-\s.]\d{3,4}[-\s.]\d{4})|(카\s*톡|카카오\s*톡?|오픈\s*채팅|오픈\s*톡|open\.kakao|인스타|insta|텔레\s*그램|telegram|라인\s*아이디|디\s*엠|\bdm\b|@[a-z0-9_.]{3,})/gi;
+  const clean = t => { let contact = false; t = String(t).replace(CONTACT, () => { contact = true; return '***' }).replace(BAD, m => '♡'.repeat(Math.min(3, m.replace(/\s/g, '').length))); return { t, contact } };
+  const blocked = () => ls.get('cf-block', []);
+  const friends = () => ls.get('cf-friends', []);
+
+  // ---------- 처음 시작하기 (가입) ----------
+  window.CFonboard = done => {
+    const step1 = () => U.modal(`<h2>🌳 캠퍼숲 시작하기</h2><div class="sub">어떤 분이세요? 캠퍼스마다 나의 표시가 달라져요.</div>
+      <div class="menu"><button class="gb" id="ob1">🎓 대학생이에요<small>학교 메일로 인증 · 우리 학교에선 재학생, 다른 학교에선 타대학생</small></button>
+      <button class="gb" id="ob2">🌱 가고 싶은 대학이 있어요<small>메일 인증 없이 시작 · 꿈의 캠퍼스 정문에 쪽지 붙이기</small></button></div>`, r => {
+      r.querySelector('#ob1').onclick = () => mail(); r.querySelector('#ob2').onclick = () => hope() });
+    const mail = () => U.modal(`<h2>🎓 학교 메일 인증</h2><div class="sub">학교에서 받은 메일 주소를 입력해 주세요. 인증한 학교 캠퍼스에서 재학생으로 표시돼요.</div>
+      <input class="cfin" id="obM" type="email" placeholder="예: student@soongsil.ac.kr" autocomplete="email"><div class="cferr" id="obE"></div>
+      <div class="grow"><button class="gb" id="obB">← 뒤로</button><button class="gb pk" id="obS">인증번호 받기</button></div>`, r => {
+      const M = r.querySelector('#obM'), E = r.querySelector('#obE');
+      r.querySelector('#obB').onclick = step1;
+      const go = () => { const u = univOf(M.value); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(M.value.trim())) { E.textContent = '메일 주소 형식을 확인해 주세요'; return } if (!u) { E.textContent = '아직 캠퍼숲에 열린 학교의 메일이 아니에요'; return } code(u, M.value.trim().split('@')[1].toLowerCase()) };
+      r.querySelector('#obS').onclick = go; M.addEventListener('keydown', e => { e.stopPropagation(); if (e.key == 'Enter') go() }); setTimeout(() => M.focus(), 60);
+    });
+    const code = (u, dom) => { const c = String(Math.floor(100000 + Math.random() * 900000));
+      U.modal(`<h2>📮 인증번호 입력</h2><div class="sub">${esc(OPEN[u].n)} 메일로 보낸 6자리 번호를 입력해 주세요.</div>
+        <div class="demo">⚠️ 시험판이라 메일을 실제로 보내지 않아요.<br>실제 서비스에서 메일로 갈 번호: <b>${c}</b></div>
+        <input class="cfin" id="obC" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><div class="cferr" id="obE"></div>
+        <div class="grow"><button class="gb" id="obB">← 다시 입력</button><button class="gb pk" id="obS">인증하기</button></div>`, r => {
+        const C = r.querySelector('#obC'), E = r.querySelector('#obE');
+        r.querySelector('#obB').onclick = mail;
+        const go = () => { if (C.value.trim() != c) { E.textContent = '번호가 맞지 않아요'; return } ls.set('cf-prof', { kind: 'student', univ: u, dom, at: Date.now() }); const jk = ls.get('cf-jk', null) || { on: true, num: String(YEAR % 100) }; jk.on = true; ls.set('cf-jk', jk); say(`🎓 ${OPEN[u].n} 재학생 인증 완료! 🧥 학잠을 받았어요`); done && done() };
+        r.querySelector('#obS').onclick = go; C.addEventListener('keydown', e => { e.stopPropagation(); if (e.key == 'Enter') go() }); setTimeout(() => C.focus(), 60);
+      }) };
+    const hope = () => { const ys = []; for (let y = YEAR - 14; y >= YEAR - 30; y--) ys.push(y);
+      U.modal(`<h2>🌱 희망생으로 시작하기</h2><div class="sub">나이에 맞게 안전 설정을 해 둘게요. 출생연도는 다른 사람에게 보이지 않아요.</div>
+        <div class="rt" style="margin-top:8px">출생연도</div><select class="cfin" id="obY"><option value="">선택해 주세요</option>${ys.map(y => `<option>${y}</option>`).join('')}</select>
+        <div class="rt" style="margin-top:10px">가고 싶은 대학 (나중에 바꿔도 돼요)</div><select class="cfin" id="obD"><option value="">아직 몰라요</option>${Object.entries(OPEN).map(([k, o]) => `<option value="${k}">${esc(o.n)}</option>`).join('')}</select>
+        <div class="cferr" id="obE"></div><div class="grow"><button class="gb" id="obB">← 뒤로</button><button class="gb pk" id="obS">시작하기</button></div>`, r => {
+        r.querySelector('#obB').onclick = step1;
+        r.querySelector('#obS').onclick = () => { const y = +r.querySelector('#obY').value; if (!y) { r.querySelector('#obE').textContent = '출생연도를 골라 주세요'; return } const dv = r.querySelector('#obD').value; ls.set('cf-prof', { kind: 'hope', birth: y, dreams: dv ? [dv] : [], at: Date.now() }); done && done() };
+      }) };
+    step1();
+  };
+
+  // ---------- 실시간 연결 (전체 = 로비, 학교 = 학교 방) ----------
+  let room = null, sroom = null, myId = null, chan = ls.get('cf-chan', 's');
+  const pres = () => ({ n: U.name().slice(0, 12), g: myGrp(), sc: SCHOOL(), m: minor(prof()), id: myId || null });
+
+  // ---------- 채팅창 (좀비고 스타일) ----------
+  let LOG = null;
+  function line(ch, who, g, text, by, sys) {
+    if (!LOG) return; const d = document.createElement('div'); d.className = 'ln' + (sys ? ' sys' : '');
+    if (sys) d.textContent = text;
+    else {
+      const tg = document.createElement('span'); tg.className = 'chtag ' + ch; tg.textContent = ch == 's' ? '학교' : '전체'; d.appendChild(tg);
+      const b = document.createElement('b'); b.textContent = (GL[g] || GL.hope).e + ' ' + (who || '익명'); if (by) b.onclick = () => card(by, who, g); d.appendChild(b);
+      d.appendChild(document.createTextNode(text));
+    }
+    LOG.appendChild(d); while (LOG.children.length > 60) LOG.firstChild.remove(); LOG.scrollTop = 1e9;
+  }
+  const sys = t => line('', '', '', t, null, 1);
+  function onChat(ch) { return m => { const d = m.data || {}; if (m.by && blocked().includes(m.by)) return; const g = GL[d.g] ? d.g : 'hope'; line(ch, String(d.n || '익명').slice(0, 12), g, clean(String(d.t || '').slice(0, 120)).t, m.isMe ? null : m.by) } }
+
+  function setChan(c) { chan = c; ls.set('cf-chan', c); const b = $('#cfch'); if (b) { b.className = c; b.textContent = c == 's' ? '🏫 학교' : '🌏 전체' } }
+
+  // ---------- 사람 카드 · 신고 · 차단 · 친구 요청 ----------
+  function card(by, name, g, theirMinor) {
+    const peer = room ? room.peers().find(p => p.by == by) : null; const pm = peer && peer.presence ? !!peer.presence.m : !!theirMinor;
+    const isF = friends().some(f => f.id == by), mm = minor(prof()), lock = mm != pm;
+    U.modal(`<h2>${(GL[g] || GL.hope).e} <span id="cdN"></span><span class="gpill ${GL[g] ? g : 'hope'}">${(GL[g] || GL.hope).t}</span></h2><div class="sub" id="cdS"></div>
+      <div class="menu"><button class="gb" id="cdF"></button><button class="gb" id="cdB">🚫 차단하기<small>이 사람의 메시지가 더 이상 안 보여요</small></button><button class="gb" id="cdR">🚨 신고하기<small>욕설·괴롭힘·연락처 요구 등</small></button></div>`, r => {
+      r.querySelector('#cdN').textContent = name || '익명'; r.querySelector('#cdS').textContent = peer && peer.presence && OPEN[peer.presence.sc] ? `지금 ${OPEN[peer.presence.sc].n} 캠퍼스에 있어요` : '';
+      const F = r.querySelector('#cdF');
+      if (isF) { F.innerHTML = '💬 대화하기<small>친구와 1:1 대화</small>'; F.onclick = () => dm({ id: by, n: name, g }) }
+      else if (lock) { F.innerHTML = '🔒 친구 추가할 수 없어요<small>미성년자 보호를 위해 성인과 미성년자 사이 친구 추가는 막혀 있어요</small>'; F.disabled = true }
+      else { F.innerHTML = '➕ 친구 추가<small>상대가 수락하면 1:1 대화를 할 수 있어요</small>'; F.onclick = () => { if (!room) return sys('지금은 친구 요청을 보낼 수 없어요'); room.emit('friend', Object.assign({ to: by, a: 'req' }, pres())).catch(() => { }); F.disabled = true; F.innerHTML = '✓ 요청 보냈어요<small>상대가 접속해 있을 때 전달돼요</small>' } }
+      r.querySelector('#cdB').onclick = () => { const b = blocked(); if (!b.includes(by)) b.push(by); ls.set('cf-block', b); ls.set('cf-friends', friends().filter(f => f.id != by)); U.mClose(); sys(`${name || '익명'} 님을 차단했어요`) };
+      r.querySelector('#cdR').onclick = () => { U.mClose(); sys('🚨 신고가 접수됐어요. (시험판: 운영자 검토 기능은 서버를 붙인 뒤 동작해요)') };
+    });
+  }
+
+  // ---------- 친구 목록 · 1:1 대화 ----------
+  function openFriends() {
+    U.modal(`<h2>👥 친구</h2><div class="sub">채팅창에서 이름을 누르면 친구 요청을 보낼 수 있어요.</div><div class="rlist" id="frL"></div>`, r => {
+      const L = r.querySelector('#frL');
+      const draw = () => { const fs = friends(), on = new Set(room ? room.peers().map(p => p.by).filter(Boolean) : []); L.innerHTML = ''; if (!fs.length) { L.innerHTML = '<div class="lbe">아직 친구가 없어요</div>'; return }
+        fs.forEach(f => { const d = document.createElement('div'); d.className = 'frow'; const dot = document.createElement('i'); dot.className = 'dot' + (on.has(f.id) ? ' on' : ''); const n = document.createElement('span'); n.textContent = (GL[f.g] || GL.hope).e + ' ' + (f.n || '익명'); const b = document.createElement('button'); b.className = 'gb'; b.textContent = '💬 대화'; b.onclick = () => dm(f); const x = document.createElement('button'); x.className = 'gb'; x.textContent = '삭제'; x.onclick = () => { ls.set('cf-friends', friends().filter(y => y.id != f.id)); draw() }; d.append(dot, n, b, x); L.appendChild(d) }) };
+      draw(); const off = room ? room.onPeers(draw) : null; return () => off && off();
+    });
+  }
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c } return (a >>> 0).toString(36) + (b >>> 0).toString(36) };
+  function dm(f) {
+    U.modal(`<h2>💬 <span id="dmN"></span></h2><div class="sub">둘 다 접속해 있을 때만 전달돼요 · 대화는 저장되지 않아요</div><div class="dmlog" id="dmL"></div>
+      <div class="grow"><input id="dmI" class="cfin" style="flex:1;margin:0" maxlength="120" placeholder="메시지 입력…"><button class="gb pk" id="dmS">보내기</button></div>`, r => {
+      r.querySelector('#dmN').textContent = f.n || '익명';
+      const L = r.querySelector('#dmL'), I = r.querySelector('#dmI'); let nr = null, offs = [], alive = true;
+      const ln = (who, t, s) => { const d = document.createElement('div'); if (s) { d.className = 'sys'; d.textContent = t } else { const b = document.createElement('b'); b.textContent = who + ': '; d.append(b, document.createTextNode(t)) } L.appendChild(d); L.scrollTop = 1e9 };
+      (async () => {
+        if (!room || !myId) { ln('', '지금은 1:1 대화를 쓸 수 없어요', 1); return }
+        try { nr = await room.join('dm-' + hash([myId, f.id].sort().join('|'))) } catch (e) { ln('', '연결 실패: ' + (e.code || e.message), 1); return }
+        if (!alive) { nr.leave(); return }
+        offs.push(nr.on('chat', m => { if (m.by && blocked().includes(m.by)) return; const d = m.data || {}; ln(m.isMe ? '나' : String(d.n || f.n || '친구').slice(0, 12), clean(String(d.t || '').slice(0, 120)).t) }));
+        offs.push(nr.onPeers(ch => ch.joined.filter(p => !p.isMe).forEach(() => ln('', `${f.n || '친구'} 님이 들어왔어요`, 1))));
+        ln('', '연결됐어요 👋', 1);
+      })();
+      const send = () => { const raw = I.value.trim(); if (!raw || !nr) return; const c = clean(raw); I.value = ''; if (c.contact) ln('', '연락처는 보낼 수 없어서 *** 로 가렸어요', 1); nr.emit('chat', { n: U.name().slice(0, 12), t: c.t.slice(0, 120) }).catch(e => ln('', '전송 실패: ' + (e.code || e.message), 1)) };
+      r.querySelector('#dmS').onclick = send; I.addEventListener('keydown', e => { e.stopPropagation(); if (e.key == 'Enter') send() }); setTimeout(() => I.focus(), 60);
+      return () => { alive = false; offs.forEach(o => o && o()); nr && nr.leave() };
+    });
+  }
+
+  // ---------- 정문 쪽지: 하루 1장 무료 · 내 대학 최대 5개 · 7일 연속 출석하면 쪽지권 ----------
+  const MAXU = 5, pad2 = n => String(n).padStart(2, '0');
+  const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` };
+  const todayK = () => dayKey(Date.now()), yestK = () => dayKey(Date.now() - 864e5);
+  const dreams = () => { const p = prof(); if (!p || p.kind != 'hope') return []; return (p.dreams || (p.dream ? [p.dream] : [])).filter(k => OPEN[k]).slice(0, MAXU) };
+  const setDreams = a => { const p = prof(); if (!p) return; p.dreams = a.slice(0, MAXU); delete p.dream; ls.set('cf-prof', p) };
+  const tix = () => Object.assign({ n: 0, last: '', streak: 0 }, ls.get('cf-tix', {}));
+  function attend() { const t = tix(), d = todayK(); if (t.last == d) return; t.streak = t.last == yestK() ? t.streak + 1 : 1; t.last = d; if (t.streak % 7 == 0) { t.n++; setTimeout(() => say(`🎟️ ${t.streak}일 연속 출석! 추가 쪽지권 1장을 받았어요`), 2500) } ls.set('cf-tix', t) }
+  const listOf = d => Array.isArray(d.list) ? d.list : d.school ? [{ school: d.school, text: d.text, at: d.at }] : [];
+  function openNotes() {
+    const sc = SCHOOL(), g = myGrp();
+    const head = g == 'hope' ? `<div class="demo" id="ntBox" style="background:#f0fae9;border-color:#7cc46a">불러오는 중…</div><div id="ntW"></div>`
+      : g == 'res' ? `<div class="demo" style="background:#ffe9f1;border-color:#ff7fa8">🎓 우리 학교에 오고 싶은 후배들의 쪽지예요. 학교채팅·전체채팅으로 응원해 주세요!</div>`
+      : `<div class="demo" style="background:#eaf3ff;border-color:#7fb6ff">🚶 다른 학교 캠퍼스에 놀러 왔어요. 쪽지는 희망생만 붙일 수 있어요.</div>`;
+    U.modal(`<h2>💌 ${esc(OPEN[sc].n)} 정문 쪽지</h2><div class="sub" id="ntN">쪽지 불러오는 중…</div>${head}<div class="nlist" id="ntL"></div>`, r => {
+      const L = r.querySelector('#ntL'), N = r.querySelector('#ntN'), BOX = r.querySelector('#ntBox'), W = r.querySelector('#ntW');
+      let un = null, mineList = null, draft = '', timer = setTimeout(() => { N.textContent = '쪽지를 불러오지 못했어요' }, 10000);
+      // 희망생: 오늘 붙일 수 있는지 · 내 대학 · 쪽지권
+      const panel = () => {
+        if (!BOX) return; const ds = dreams(), t = tix(), reg = ds.includes(sc);
+        const freeUsed = mineList ? mineList.some(n => dayKey(n.at) == todayK() && !n.tix) : false;
+        const chips = ds.length ? ds.map(k => (k == sc ? '<b>' : '') + esc(OPEN[k].s) + (k == sc ? '</b>' : '')).join(' · ') : '아직 없어요';
+        const left = !freeUsed ? '오늘 무료 쪽지 1장 남았어요 ✨' : t.n ? `오늘 무료 쪽지는 썼어요 · 쪽지권 ${t.n}장 있어요` : '오늘 쪽지는 다 썼어요 · 내일 또 붙일 수 있어요';
+        BOX.innerHTML = `⭐ 내 대학 (${ds.length}/${MAXU}): ${chips}<br>💌 ${left}<br><span style="color:#9a7f97">🎟️ 7일 연속 출석하면 쪽지권 +1 · 지금 ${t.streak}일째${t.streak % 7 ? ` (${7 - t.streak % 7}일 남음)` : ''}<br>👫 친구 초대 보상 · 🎨 쪽지 꾸미기는 준비 중이에요</span>`;
+        if (T && T.value) draft = T.value;
+        W.innerHTML = '';
+        if (!reg) {
+          if (ds.length < MAXU) { const b = document.createElement('button'); b.className = 'gb pk'; b.textContent = `⭐ ${OPEN[sc].n}를 내 대학으로 등록 (${ds.length}/${MAXU})`; b.onclick = () => { setDreams(ds.concat([sc])); say(`⭐ ${OPEN[sc].n}를 내 대학으로 등록했어요`); panel() }; W.appendChild(b) }
+          else { const d = document.createElement('div'); d.className = 'cferr'; d.textContent = `내 대학은 ${MAXU}개까지예요. 🌱 배지를 눌러 내 대학을 바꿀 수 있어요`; W.appendChild(d) }
+          return;
+        }
+        if (freeUsed && !t.n) return;
+        W.innerHTML = `<div class="rt" style="margin-top:6px">${esc(OPEN[sc].s)}에 오고 싶은 마음을 남겨요</div><textarea class="cfin" id="ntT" maxlength="80" placeholder="예: 내년 봄엔 꼭 이 정문으로 등교할 거예요! 🌸"></textarea><div class="cferr" id="ntE"></div><div class="grow"><button class="gb pk" id="ntS">${freeUsed ? '🎟️ 쪽지권 써서 붙이기' : '📌 정문에 붙이기'}</button></div>`;
+        T = W.querySelector('#ntT'); T.value = draft; T.addEventListener('keydown', e => e.stopPropagation());
+        const S = W.querySelector('#ntS'), E = W.querySelector('#ntE'); S.disabled = !mineList;
+        S.onclick = async () => {
+          const raw = T.value.trim(); if (!raw) { E.textContent = '내용을 적어 주세요'; return } const c = clean(raw); if (c.contact) { E.textContent = '쪽지에는 연락처를 적을 수 없어요'; return }
+          const ok = await U.ready; if (!ok || !window.__csdb || !myId) { E.textContent = '지금은 쪽지를 붙일 수 없어요'; return }
+          S.disabled = true;
+          try {
+            const ref = window.__csdb.collection('notes').doc(myId), snap = await ref.get(), cur = snap.exists ? listOf(snap.data()) : [];
+            const used = cur.some(n => dayKey(n.at) == todayK() && !n.tix), t2 = tix(); if (used && !t2.n) { E.textContent = '오늘 쪽지는 이미 붙였어요'; S.disabled = false; return }
+            const item = { school: sc, text: c.t.slice(0, 80), at: Date.now() }; if (used) item.tix = true;
+            await ref.set({ name: U.name().slice(0, 12), list: cur.concat([item]).slice(-60) });
+            if (used) { t2.n--; ls.set('cf-tix', t2) }
+            draft = ''; T.value = ''; say('📌 정문에 쪽지를 붙였어요!');
+          } catch (e) { E.textContent = '붙이지 못했어요: ' + (e.code || e.message); S.disabled = false }
+        };
+      };
+      let T = null; panel();
+      const draw = docs => { clearTimeout(timer); const rows = [];
+        docs.forEach(d => { if (blocked().includes(d.id)) return; const nm = d.name; listOf(d).forEach(n => { if (n.school == sc) rows.push({ id: d.id, name: nm, text: n.text, at: n.at }) }) });
+        rows.sort((a, b) => (b.at || 0) - (a.at || 0)); N.textContent = rows.length ? `쪽지 ${rows.length}장이 붙어 있어요` : '아직 쪽지가 없어요. 첫 쪽지를 붙여 보세요!';
+        L.innerHTML = ''; rows.slice(0, 120).forEach(x => { const d = document.createElement('div'); d.className = 'ncard' + (x.id == myId ? ' mine' : ''); d.textContent = clean(String(x.text || '').slice(0, 80)).t; const s = document.createElement('small'); const dt = new Date(x.at || 0); s.textContent = `🌱 ${String(x.name || '익명').slice(0, 12)} · ${dt.getMonth() + 1}/${dt.getDate()}`; d.appendChild(s); L.appendChild(d) }) };
+      U.ready.then(ok => { if (!ok || !window.__csdb) { clearTimeout(timer); N.textContent = '지금은 쪽지를 불러올 수 없어요'; return }
+        un = window.__csdb.collection('notes').onSnapshot(s => { if (s.metadata && s.metadata.fromCache && !s.docs.length) return; const docs = s.docs.filter(d => d.exists).map(d => Object.assign({ id: d.id }, d.data())); if (!(s.metadata && s.metadata.fromCache)) { const me = docs.find(d => d.id == myId); mineList = me ? listOf(me) : []; panel() } draw(docs) }, () => { clearTimeout(timer); N.textContent = '쪽지를 불러오지 못했어요' }) });
+      return () => { clearTimeout(timer); un && un() };
+    });
+  }
+
+  // ---------- 게임 메뉴 ----------
+  function openGames() {
+    U.modal(`<h2>🎮 게임</h2><div class="sub" id="gmCnt">지금 이 캠퍼스에 있는 사람을 세는 중…</div>
+      <div class="menu"><button class="gb" data-k="sugang">⚡ 수강신청 한 판<small>혼자 · 10:00 정각 광클!</small></button><button class="gb" data-k="dance">💃 교수님 몰래 춤추기<small>혼자 · 뒤돌면 멈춰!</small></button><button class="gb" data-k="library">📚 도서관 공부하기<small>순공시간 랭킹</small></button><button class="gb" data-k="rooms">🎲 같이 놀 방<small>이 캠퍼스 사람들과 방 만들어 놀기</small></button></div>`, r => {
+      const C = r.querySelector('#gmCnt');
+      const cnt = () => { if (!sroom) { C.textContent = '혼자 하는 게임은 언제든 할 수 있어요'; return } const n = new Set(sroom.peers().map(p => p.by || p.peer)).size; C.textContent = n > 1 ? `지금 이 캠퍼스에 ${n}명 있어요 · 같이 놀 방을 열어 보세요!` : '지금은 나 혼자예요 · 혼자 하는 게임부터 해 볼까요?' };
+      cnt(); const off = sroom ? sroom.onPeers(cnt) : null;
+      r.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; U.mClose(); if (!window.CG) return; if (k == 'rooms') CG.rooms('club'); else if (CG[k]) CG[k]() });
+      return () => off && off();
+    });
+  }
+
+  // ---------- 학잠 (대학생 인증 보상) ----------
+  // 학교 색 + 학교 이름 글자 (공식 교표는 학교와 협의 전이라 넣지 않아요). 색은 학교별 대표색을 참고한 근사값이에요.
+  const JK = { ssu: ['#1f74c4', 'SOONGSIL'], khu: ['#8c1d2e', 'KYUNG HEE'], hyu: ['#0e4a84', 'HANYANG'], kmu: ['#1b3f8f', 'KOOKMIN'], snu: ['#132a6b', 'SNU'], yonsei: ['#123e8c', 'YONSEI'], korea: ['#8b0f2a', 'KOREA'], sogang: ['#a3162c', 'SOGANG'], skku: ['#1f6b3a', 'SKKU'], cau: ['#2457b8', 'CHUNG-ANG'], hufs: ['#0b3a6b', 'HUFS'], ewha: ['#00573c', 'EWHA'], uos: ['#1a4e9c', 'UOS'], konkuk: ['#0f6a3f', 'KONKUK'], dongguk: ['#e8731f', 'DONGGUK'] };
+  const jkSet = () => Object.assign({ on: true, num: String(YEAR % 100) }, ls.get('cf-jk', {}));
+  const hasJk = () => { const p = prof(); return !!(p && p.kind == 'student' && JK[p.univ]) };
+  function textTex(txt, w, h, fg, font) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font; x.lineWidth = Math.max(3, h / 14); x.strokeStyle = '#4a3b4f'; x.strokeText(txt, w / 2, h / 2); x.fillText(txt, w / 2, h / 2); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t }
+  function addJacket(g) {
+    const p = prof(), J = JK[p.univ], st = jkSet(), P = g.userData && g.userData.parts; if (!J || !P || !P.body) return;
+    const cream = '#f6eedb', mk = (geo, col, x, y, z, parent, ink) => { const m = new THREE.Mesh(geo, TM(col)); m.position.set(x, y, z); m.castShadow = true; try { if (ink && typeof hull == 'function') hull(m, ink) } catch (e) { } parent.add(m); return m };
+    mk(new THREE.CylinderGeometry(.255, .318, .535, 16), J[0], 0, 0, 0, P.body, 1.06);                       // 몸판
+    mk(new THREE.CylinderGeometry(.322, .322, .06, 16), cream, 0, -.245, 0, P.body, 0);                      // 밑단 시보리
+    const col = mk(new THREE.TorusGeometry(.2, .045, 8, 18), cream, 0, .27, 0, P.body, 0); col.rotation.x = Math.PI / 2;   // 카라
+    mk(new THREE.BoxGeometry(.02, .5, .02), cream, 0, 0, .31, P.body, 0);                                    // 앞 여밈선
+    for (const a of [P.armL, P.armR]) if (a) { mk(new THREE.CylinderGeometry(.088, .082, .41, 10), cream, 0, -.18, 0, a, 1.06); mk(new THREE.CylinderGeometry(.09, .09, .05, 10), J[0], 0, -.36, 0, a, 0) }  // 소매 + 소매 끝
+    const MB = t => new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
+    const ini = new THREE.Mesh(new THREE.PlaneGeometry(.15, .15), MB(textTex(J[1][0], 128, 128, cream, '900 108px Arial Black, Arial, sans-serif'))); ini.position.set(-.12, .08, .292); ini.rotation.y = -.38; P.body.add(ini);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(.46, .12), MB(textTex(J[1], 512, 128, cream, '900 84px Arial Black, Arial, sans-serif'))); back.position.set(0, .12, -.29); back.rotation.y = Math.PI; P.body.add(back);
+    if (st.num) { const n = new THREE.Mesh(new THREE.PlaneGeometry(.18, .11), MB(textTex(String(st.num).slice(0, 2), 192, 128, cream, '900 100px Arial Black, Arial, sans-serif'))); n.position.set(0, -.04, -.295); n.rotation.y = Math.PI; P.body.add(n) }
+  }
+  let jkHooked = false;
+  function hookJacket() {
+    if (jkHooked || typeof makeAvatar != 'function') return; jkHooked = true;
+    const base = makeAvatar;
+    window.makeAvatar = function (o) { const g = base.apply(this, arguments); try { if (typeof look != 'undefined' && o === look && hasJk() && jkSet().on) addJacket(g) } catch (e) { console.error(e) } return g };
+  }
+  const applyJacket = () => { hookJacket(); try { if (typeof rebuildMe == 'function') rebuildMe() } catch (e) { } };
+
+  // ---------- 내 정보 ----------
+  function openMe() {
+    const p = prof(), g = myGrp();
+    U.modal(`<h2>${GL[g].e} 나는 이 캠퍼스에서 ${GL[g].t}</h2><div class="sub" id="meS"></div><div id="meX"></div><div class="menu" id="meM"></div>`, r => {
+      const S = r.querySelector('#meS'), X = r.querySelector('#meX'), M = r.querySelector('#meM');
+      S.textContent = !p ? '아직 가입 전이에요' : p.kind == 'student' ? `${OPEN[p.univ] ? OPEN[p.univ].n : ''} 메일 인증 완료 · 다른 학교 캠퍼스에선 타대학생으로 보여요` : `희망생${minor(p) ? ' · 미성년자 보호 설정 켜짐' : ''}`;
+      if (hasJk()) {
+        const st = jkSet(), J = JK[p.univ];
+        X.innerHTML = `<div class="demo" style="background:#fff;border-color:${J[0]}">🧥 <b>${esc(OPEN[p.univ].n)} 학잠</b> · 재학생 인증 보상<div class="grow"><button class="gb ${st.on ? 'pk' : ''}" id="jkOn">${st.on ? '입는 중' : '벗는 중'}</button><span style="font-size:12px">학번</span><input id="jkN" class="cfin" style="width:70px;margin:0;padding:6px 10px" inputmode="numeric" maxlength="2"></div></div>`;
+        const I = X.querySelector('#jkN'); I.value = st.num || ''; I.addEventListener('keydown', e => e.stopPropagation());
+        X.querySelector('#jkOn').onclick = () => { const t = jkSet(); t.on = !t.on; ls.set('cf-jk', t); applyJacket(); openMe() };
+        I.onchange = () => { const t = jkSet(); t.num = I.value.replace(/\D/g, '').slice(0, 2); ls.set('cf-jk', t); applyJacket() };
+      } else if (p && p.kind == 'hope') {
+        const ds = dreams();
+        X.innerHTML = `<div class="demo" style="background:#f0fae9;border-color:#7cc46a">⭐ 내 대학 (${ds.length}/${MAXU}) — 이 학교들 정문에만 쪽지를 붙일 수 있어요<div class="rlist" id="dsL"></div>🧥 합격하고 학교 메일로 인증하면 그 학교 <b>학잠</b>을 받아요!</div>`;
+        const DL = X.querySelector('#dsL'); if (!ds.length) DL.innerHTML = '<div class="lbe">캠퍼스의 💌 쪽지에서 등록할 수 있어요</div>';
+        ds.forEach(k => { const d = document.createElement('div'); d.className = 'frow'; const n = document.createElement('span'); n.textContent = '🏫 ' + OPEN[k].n; const b = document.createElement('button'); b.className = 'gb'; b.textContent = '빼기'; b.onclick = () => { setDreams(dreams().filter(x => x != k)); openMe() }; d.append(n, b); DL.appendChild(d) });
+      }
+      const add = (h, fn) => { const b = document.createElement('button'); b.className = 'gb'; b.innerHTML = h; b.onclick = fn; M.appendChild(b) };
+      if (!p || p.kind == 'hope') add('🎉 합격했어요! 학교 메일 인증하기<small>인증하면 그 학교 재학생이 되고 학잠을 받아요</small>', () => { CFonboard(() => { U.mClose(); CFrefresh() }) });
+      add('🏫 다른 캠퍼스로 가기<small>학교 검색</small>', () => U.openPicker(false));
+      add('🔄 처음부터 다시 설정<small>대학생 / 희망생 다시 고르기</small>', () => { ls.set('cf-prof', null); CFonboard(() => { U.mClose(); CFrefresh() }) });
+    });
+  }
+
+  // ---------- 시점: 1인칭 ↔ 3인칭 (3인칭에서 화면을 위로 끌면 하늘을 봐요) ----------
+  function toggleView() {
+    window.__fp = !window.__fp; const b = $('#cfView'); if (b) b.textContent = window.__fp ? '🧍' : '👁️';
+    try { pitchA = window.__fp ? .05 : .3 } catch (e) { }
+    say(window.__fp ? '👁️ 1인칭 시점 · 화면을 끌어서 둘러보세요' : '🧍 3인칭 시점 · 화면을 위로 끌면 하늘을 볼 수 있어요');
+  }
+  addEventListener('keydown', e => { if ((e.key == 'v' || e.key == 'V') && !e.repeat && !(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) && !window.__TITLE && $('#cfView')) toggleView() });
+
+  // ---------- 전체화면 ----------
+  async function toggleFull() {
+    const d = document, el = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
+    try {
+      if (on) { await (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen()); return }
+      const req = el.requestFullscreen || el.webkitRequestFullscreen; if (!req) throw 0;
+      await req.call(el, { navigationUI: 'hide' });
+      try { await screen.orientation.lock('landscape') } catch (e) { }
+    } catch (e) {
+      U.modal(`<h2>⛶ 전체화면</h2><div class="sub">이 화면에서는 브라우저가 전체화면을 막고 있어요.</div><div class="demo">아이폰은 웹페이지 전체화면을 지원하지 않고, Claude 앱 안에서는 위쪽 ✕·공유 버튼이 앱의 화면이라 페이지가 숨길 수 없어요.<br><br>지금은 휴대폰을 <b>가로로 눕히면</b> 캠퍼스가 가장 넓게 보여요. 캠퍼숲을 자체 주소로 올리면 '홈 화면에 추가'로 앱처럼 전체화면으로 쓸 수 있어요.</div>`);
+    }
+  }
+
+  // ---------- 캠퍼스 HUD 붙이기 (캠퍼스 로딩 후) ----------
+  window.CFrefresh = () => { const g = myGrp(), bd = $('#cfBadge'); if (bd) { bd.className = 'cfbadge ' + g; bd.textContent = GL[g].e + ' ' + GL[g].t } const p = pres(); if (room) room.presence(p).catch(() => { }); if (sroom) sroom.presence(p).catch(() => { }); if ($('#cfch') && p.g != 'res') setChan('a'); applyJacket() };
+  window.CFhud = () => {
+    attend(); hookJacket();
+    const bd = document.createElement('button'); bd.id = 'cfBadge'; bd.onclick = openMe; $('#top').appendChild(bd); CFrefresh();
+    const tools = $('#tools'), after = tools.children[1] || tools.firstChild;
+    { const vb = document.createElement('button'); vb.className = 'tb'; vb.id = 'cfView'; vb.textContent = '👁️'; vb.title = '1인칭 / 3인칭 (V)'; vb.onclick = toggleView; tools.prepend(vb) }
+    { const fs = document.createElement('button'); fs.className = 'tb'; fs.id = 'cfFull'; fs.textContent = '⛶'; fs.title = '전체화면'; fs.onclick = toggleFull; tools.prepend(fs);
+      const upd = () => { fs.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? '🗗' : '⛶' }; document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd) }
+    [['🎮', '게임', openGames], ['💌', '정문 쪽지', openNotes], ['👥', '친구', openFriends]].reverse().forEach(([t, ti, fn]) => { const b = document.createElement('button'); b.className = 'tb'; b.textContent = t; b.title = ti; b.onclick = fn; after.after(b) });
+    LOG = document.createElement('div'); LOG.id = 'cflog'; document.body.appendChild(LOG);
+    // 점프 버튼 (오른쪽) · 조이스틱 끝까지 밀면 달리기 표시
+    const jb = document.createElement('button'); jb.id = 'cfJump'; jb.textContent = '점프'; document.body.appendChild(jb);
+    const key = (type, k) => dispatchEvent(new KeyboardEvent(type, { key: k }));
+    jb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); jb.classList.add('on'); key('keydown', ' ') });
+    const jup = () => { jb.classList.remove('on'); key('keyup', ' ') }; jb.addEventListener('pointerup', jup); jb.addEventListener('pointercancel', jup); jb.addEventListener('contextmenu', e => e.preventDefault());
+    const kn = $('#knob'); setInterval(() => { try { kn.classList.toggle('run', Math.hypot(joy.x, joy.y) > .92) } catch (e) { } }, 100);
+    const cb = document.createElement('button'); cb.id = 'cfch'; cb.onclick = () => setChan(chan == 's' ? 'a' : 's'); $('#chatbar').prepend(cb); setChan(myGrp() == 'res' ? chan : 'a');
+    $('#chat').placeholder = 'Enter로 말하기 · 왼쪽 버튼으로 학교/전체 바꾸기';
+    connect();
+  };
+
+  // 보내기: 캠퍼스 엔진보다 먼저 듣고(머리 위 말풍선은 엔진이 그려요), 막아야 할 땐 엔진까지 막아요
+  $('#chat').addEventListener('keydown', e => {
+    if (e.key != 'Enter') return; const el = e.target, raw = el.value.trim(); if (!raw || /^\/tp\s/.test(raw)) return;
+    if (chan == 's' && myGrp() != 'res') { e.stopImmediatePropagation(); e.stopPropagation(); sys('학교채팅은 이 학교 재학생만 말할 수 있어요. 왼쪽 버튼으로 전체채팅으로 바꿔 보세요'); return }
+    const c = clean(raw); el.value = c.t; if (c.contact) sys('공개 채팅에는 연락처를 쓸 수 없어서 *** 로 가렸어요');
+    const r = chan == 's' ? sroom : room;
+    if (!r) { sys('실시간 채팅에 연결되지 않았어요 · 내 말풍선만 보여요'); return }
+    r.emit('chat', { n: U.name().slice(0, 12), g: myGrp(), t: c.t.slice(0, 120) }).catch(err => sys(err && err.code == 'not_permitted' ? '이 캠퍼숲에서 말할 권한이 없어요 (보기 전용)' : '전송 실패'));
+  });
+
+  async function connect() {
+    const [rm, user] = await Promise.all([cap('room'), cap('user')]);
+    if (!rm) { sys('실시간 채팅은 지금 쓸 수 없어요 (혼자 보기 모드)'); return }
+    room = rm; try { myId = user ? await user.id() : null } catch (e) { }
+    room.presence(pres()).catch(() => { });
+    room.on('chat', onChat('a'), () => { });
+    room.on('friend', m => {
+      const d = m.data || {}; if (!myId || d.to != myId || !m.by || m.isMe || blocked().includes(m.by)) return;
+      if (d.a == 'req') { if (minor(prof()) != !!d.m) return; if (friends().some(f => f.id == m.by)) return;
+        const nm = String(d.n || '익명').slice(0, 12), g = GL[d.g] ? d.g : 'hope';
+        U.modal(`<h2>👋 친구 요청</h2><div class="sub"><span id="frN"></span> 님이 친구 요청을 보냈어요</div><div class="grow"><button class="gb pk" id="frY">수락</button><button class="gb" id="frX">거절</button><button class="gb" id="frB">차단</button></div>`, r => {
+          r.querySelector('#frN').textContent = GL[g].e + ' ' + nm + ' (' + GL[g].t + ')';
+          r.querySelector('#frY').onclick = () => { const fs = friends(); fs.push({ id: m.by, n: nm, g }); ls.set('cf-friends', fs); room.emit('friend', Object.assign({ to: m.by, a: 'ok' }, pres())).catch(() => { }); U.mClose(); sys(`${nm} 님과 친구가 됐어요 🎉`) };
+          r.querySelector('#frX').onclick = () => U.mClose();
+          r.querySelector('#frB').onclick = () => { const b = blocked(); b.push(m.by); ls.set('cf-block', b); U.mClose() };
+        });
+      } else if (d.a == 'ok') { if (friends().some(f => f.id == m.by)) return; const fs = friends(); const nm = String(d.n || '익명').slice(0, 12); fs.push({ id: m.by, n: nm, g: GL[d.g] ? d.g : 'hope' }); ls.set('cf-friends', fs); sys(`${nm} 님이 친구 요청을 수락했어요 🎉`) }
+    }, () => { });
+    try { sroom = await room.join('sc-' + SCHOOL()); sroom.presence(pres()).catch(() => { }); sroom.on('chat', onChat('s'), () => { });
+      let first = true; sroom.onPeers(ch => { const n = new Set(ch.peers.map(p => p.by || p.peer)).size; if (first) { first = false; setTimeout(() => sys(`🏫 ${OPEN[SCHOOL()].s} 캠퍼스에 들어왔어요 · 지금 ${new Set(sroom.peers().map(p => p.by || p.peer)).size}명`), 1500) } });
+    } catch (e) { sys('학교채팅에 연결하지 못했어요') }
+  }
+})();
+</script>
+<script>(() => {
+  const KEYS = ["ssu", "khu", "hyu", "kmu", "snu", "yonsei", "korea", "sogang", "skku", "cau", "hufs", "ewha", "uos", "konkuk", "dongguk"];
+  const S = (localStorage.getItem && (() => { try { return JSON.parse(localStorage.getItem('csup-school')) } catch (e) { return null } })()) || 'ssu', K = KEYS.includes(S) ? S : 'ssu';
+  setTimeout(() => {   // let the title paint first, then fetch + build the chosen campus behind it
+    const el = document.createElement('script'); el.src = 'c/' + K + '.js?v=run1';
+    el.onload = () => { try { CSafterBoot() } catch (e) { console.error(e) } document.querySelectorAll('#ttl [data-g]').forEach(b => b.disabled = false); const bt = document.getElementById('ttlBoot'); if (bt) bt.remove() };
+    el.onerror = () => { const bt = document.getElementById('ttlBoot'); if (bt) bt.textContent = '캠퍼스를 불러오지 못했어요 · 새로고침 해주세요' };
+    document.body.appendChild(el);
+  }, 60);
+})();</script>
+</body></html>
+</body></html>
